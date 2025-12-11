@@ -1,0 +1,749 @@
+<!doctype html>
+<html lang='de'>
+
+<head>
+  <meta charset='utf-8' />
+  <meta name='viewport' content='width=device-width, initial-scale=1' />
+  <title>5S Assistent – Einführung & Aufrechterhaltung © Andreas E. Bubestinger</title>
+  <style>
+    :root {
+      --bg: #0a0f22;
+      --fg: #e5e7eb;
+      --muted: #9ca3af;
+      --panel: #101827;
+      --br: #1f2a44;
+      --ok: #16a34a;
+      --okb: #14532d;
+      --bad: #f87171;
+      --badb: #b91c1c;
+      --info: #60a5fa;
+      --infob: #1e40af
+    }
+
+    * {
+      box-sizing: border-box
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Helvetica, Arial;
+      background: linear-gradient(180deg, #1a1a1f, #1e1e24 30%, #1a1a1f);
+      color: var(--fg);
+      min-height: 100vh
+    }
+
+    .wrap {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 20px
+    }
+
+    header {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(18px, 2.4vw, 28px);
+      color: #22c55e
+    }
+
+    .toolbar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap
+    }
+
+    select,
+    button {
+      background: #18233e;
+      border: 1px solid #2a3c67;
+      color: var(--fg);
+      padding: 10px 14px;
+      border-radius: 10px;
+      cursor: pointer
+    }
+
+    button:hover,
+    select:focus {
+      outline: none;
+      border-color: #3b5fb3
+    }
+
+    .card {
+      background: linear-gradient(180deg, #0e162b, #0c1326);
+      border: 1px solid var(--br);
+      border-radius: 16px;
+      padding: 16px
+    }
+
+    .progress {
+      height: 10px;
+      background: #111827;
+      border: 1px solid #233155;
+      border-radius: 999px;
+      overflow: hidden
+    }
+
+    .progress>div {
+      height: 100%;
+      background: linear-gradient(90deg, #22c55e, #3b82f6)
+    }
+
+    .question {
+      margin: 6px 0 8px
+    }
+
+    .question div {
+      font-size: 1.15rem;
+      line-height: 1.45;
+      font-weight: 500;
+      margin-top: 64px;
+      margin-bottom: 32px;
+    }
+
+    .answers {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+      margin-bottom: 6px
+    }
+
+    .panel {
+      margin-top: 20px;
+      margin-bottom: 18px;
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px solid #21305a;
+      background: #0c1224
+    }
+
+    .yes {
+      border-color: var(--okb);
+      color: var(--ok);
+      background: #062c26
+    }
+
+    .no {
+      border-color: var(--badb);
+      color: var(--bad);
+      background: #3f1515
+    }
+
+    .info {
+      border-color: var(--infob);
+      color: var(--info);
+      background: #0b1730
+    }
+
+    .muted {
+      color: var(--muted)
+    }
+
+    .pill {
+      font-size: 12px;
+      border: 1px solid #233155;
+      border-radius: 999px;
+      padding: 4px 8px;
+      background: #0c1224;
+      color: #9ca3af;
+      display: inline-block
+    }
+
+    #btnNext {
+      margin-left: auto
+    }
+
+    .no-print button {
+      padding-top: 10px;
+      padding-bottom: 10px
+    }
+
+    @media print {
+      body {
+        background: #fff
+      }
+
+      .no-print {
+        display: none !important
+      }
+
+      .card {
+        border: none
+      }
+    }
+
+    .kv {
+      display: grid;
+      grid-template-columns: 160px 1fr;
+      gap: 6px;
+      margin: 8px 0
+    }
+
+    .todo li {
+      margin-left: 18px
+    }
+
+    .stdtag {
+      font-size: 12px;
+      opacity: .9
+    }
+  </style>
+</head>
+
+<body>
+  <div class='wrap'>
+    <header class='no-print'>
+      <div>
+        <h1>5S‑Assistent <span class='pill'>Offline</span></h1>
+        <div class='muted'>Für Umsetzungsverantwortliche – Einführung & Aufrechterhaltung.</div>
+      </div>
+      <div class='toolbar'>
+        <select id='mode' aria-label='Modus'>
+          <option value='intro'>Einführung</option>
+          <option value='sustain'>Aufrechterhaltung</option>
+        </select>
+        <button id='btnRestart' title='Neu starten'>🔄 Neu starten</button>
+      </div>
+    </header>
+
+    <section class='card'>
+      <div><b>Fortschritt</b> · <span id='score'>0 / 0</span>
+        <div class='progress' aria-label='Fortschritt'>
+          <div id='bar' style='width:0%'></div>
+        </div>
+      </div>
+      <div class='question' id='qText'></div>
+      <div class='answers no-print' id='answers'>
+        <button id='btnYes'>✅ Ja</button>
+        <button id='btnNo'>❌ Nein</button>
+      </div>
+      <div id='panel' class='panel info'>Bereit? Los geht’s.</div>
+      <div style="display:flex;gap:8px;justify-content:space-between" class="no-print">
+        <button id="btnBack">⬅️ Zurück</button>
+        <button id="btnNext">➡️ Weiter</button>
+      </div>
+    </section>
+
+    <section id='summaryWrap' style='display:none'>
+      <div id='summary' class='panel'></div>
+      <div class='no-print' style='margin-top:10px'>
+        <button id='btnPrint'>🖨️ Zusammenfassung drucken</button>
+        <button id='btnDownload'>⬇️ Zusammenfassung speichern</button>
+        <button id='btnClose'>✖️ Seite schließen</button>
+      </div>
+    </section>
+
+
+  </div>
+
+  <script>
+    (function () {
+      // Dokumenttitel
+      var DOC_TITLES = {
+        'AHG_AJ': '5S Standard – Kennzeichnung und Beschriftung',
+        'AHG_AI': '5S Standard – Abfallbeschriftungen',
+        'AHG_AA': '5S Standard – Lagerung Arbeitsplatzdokumente',
+        'AHG_AF': '5S Standard – Min/Max Regelwerk',
+        'AHG_AP': '5S Standard – Werkzeugschatten',
+        'AHG_AG': '5S Standard – Bodenmarkierungen',
+        'AHG_AK': '5S Standard – Kanban',
+        'AHG_AB': '5S Standard – Ordner und Sichttafel Farben',
+        'AHG_AE': '5S Standard – Reinigungsboard',
+        'AHG_AL': '5S Standard – Patenschaftsplan',
+        'AHG_AD': '5S Standard – Teamtafel',
+        'AHG_AC': '5S Standard – Qualitätsboard',
+        'AHG_AH': '5S Standard – Maßnahmenplan',
+        'AHG_AQ': 'Ergänzende Vereinbarungen zu 5S Standards',
+        'AHG_AS': '5S Standard – Selbstdisziplin & Nachhaltigkeit'
+      };
+
+      // Standards & Fragen
+      var STANDARDS = [
+        // S1 – Sort
+        {
+          id: 'AJ', tag: 'AHG_AJ', name: 'Kennzeichnung/Beschriftung', color: '#93c5fd', items: {
+            intro: [
+              { q: 'Sind Lagerplätze und Stellflächen sinnvoll beschriftet (schlichte Schrift, lesbar, Position logisch)?', yes: 'Gut – stichprobenartig Lesbarkeit & Position prüfen.', no: { actions: ['Beschriftung in schlichter Schrift (z. B. Arial) und einheitlicher Schriftgröße gut lesbar anbringen.', 'Position so wählen, dass sie im Arbeitsablauf eindeutig erkennbar ist (Blick‑ und Greifrichtung, keine verdeckten Stellen).', 'Artikelnummern an Verbrauchsmaterial‑Lagerplätzen ergänzen (P‑Touch) und – wo verfügbar – die Etiketten der Materiallogistik verwenden.'], ref: 'AHG_AJ' } },
+              { q: 'Sind nicht sinnvolle Beschriftungen (z. B. Privat/Trinkflaschen) entfernt?', yes: 'Top – keine Verschwendung durch unsinnige Labels.', no: { actions: ['Unzweckmäßige Beschriftungen entfernen.', 'Beschriften nur, wenn es 5S unterstützt.'], ref: 'AHG_AJ' } }
+            ],
+            sustain: [
+              { q: 'Ist die Beschriftung aktuell und einheitlich (Größen, Position, Rechtschreibung)?', yes: 'Sauber – stichprobenartig prüfen.', no: { actions: ['Veraltete/abgenutzte Labels erneuern.', 'Größen/Positionen vereinheitlichen.'], ref: 'AHG_AJ' } }
+            ]
+          }
+        },
+        {
+          id: 'AI', tag: 'AHG_AI', name: 'Abfallbeschriftungen', color: '#67e8f9', items: {
+            intro: [
+              { q: 'Sind Abfallbehälter eindeutig beschriftet (Abfalltyp, Piktogramm/Abfallsymbol) und gut sichtbar platziert?', yes: 'Sehr gut – Fehlwürfe werden reduziert.', no: { actions: ['Abfalltyp + Piktogramm/Abfallsymbol einheitlich aufbringen.', 'Behälter logisch platzieren (kurze Wege).'], ref: 'AHG_AI' } }
+            ],
+            sustain: [
+              { q: 'Sind Beschriftungen sauber/lesbar und die Trennung wird eingehalten?', yes: 'Passt – weiter so.', no: { actions: ['Verschlissene Labels erneuern, kurz unterweisen.', 'Fehlwürfe mit Beispielbildern an der Teamtafel thematisieren.'], ref: 'AHG_AI' } }
+            ]
+          }
+        },
+        {
+          id: 'AA', tag: 'AHG_AA', name: 'Arbeitsplatzdokumente', color: '#7dd3fc', items: {
+            intro: [
+              { q: 'Sind Arbeitsplatzdokumente geschützt, nah am Einsatzort und farblich einheitlich abgelegt?', yes: 'Passt – Zugriff gewährleistet.', no: { actions: ['Dokumentkasten oder Sichttafel umsetzen.', 'Unterweisungsprotokolle beilegen, Gültigkeiten prüfen.'], ref: 'AHG_AA' } }
+            ],
+            sustain: [
+              { q: 'Sind nur gültige Dokumente am Platz und ordentlich?', yes: 'Ordentlich.', no: { actions: ['Ungültiges entfernen, aktuelle Versionen aus ELO verwenden.', 'Schutz vor Verschmutzung sicherstellen.'], ref: 'AHG_AA' } }
+            ]
+          }
+        },
+        {
+          id: 'AF', tag: 'AHG_AF', name: 'Min/Max-Regelwerk', color: '#fca5a5', items: {
+            intro: [
+              { q: 'Sind MIN/MAX-Mengen für Verbrauchsmaterial festgelegt und sichtbar gekennzeichnet?', yes: 'Sehr gut – Nachbestellpunkte funktionieren.', no: { actions: ['MIN/MAX nach Verbrauch, Lieferzeit (LT), Verpackungseinheit (VE) und Sicherheitsbestand bestimmen.', 'Bestellpunkt-Indikator am Lagerplatz anbringen.', 'Angstlager vermeiden – Ursachen mit Führungskraft klären.'], ref: 'AHG_AF' } }
+            ],
+            sustain: [
+              { q: 'Werden MIN/MAX-Mengen eingehalten (keine Über-/Unterbestände)?', yes: 'Passt – weiter so.', no: { actions: ['Ist-Situation prüfen, Ursachen analysieren.', 'MIN/MAX anpassen und Indikator aktualisieren.', 'Verdeckte Bestände auflösen.'], ref: 'AHG_AF' } }
+            ]
+          }
+        },
+        // S2 – Set in Order
+        {
+          id: 'AP', tag: 'AHG_AP', name: 'Werkzeugschatten', color: '#fca5a5', items: {
+            intro: [
+              { q: 'Sind Werkzeugschatten vorhanden und korrekt angebracht (sauber, rechtwinklig, haltbar)?', yes: 'Sehr gut – fehlende Werkzeuge schnell sichtbar.', no: { actions: ['Werkzeugschatten verwenden oder Werkzeugplätze eindeutig beschriften (z. B. Hammer, Schraubenzieher); Fläche reinigen und korrekt ausrichten.', 'Nur benötigte Tools abbilden/beschriften; Ergonomie (Höhe, Greifwege) beachten.'], ref: 'AHG_AP' } }
+            ],
+            sustain: [
+              { q: 'Sind alle Schatten vollständig/aktuell und die Tools am Platz?', yes: 'Vorbildlich.', no: { actions: ['Fehlende/alte Schatten erneuern, Tools ergänzen.', 'Rückräumregeln im Team auffrischen.'], ref: 'AHG_AP' } }
+            ]
+          }
+        },
+        {
+          id: 'AG', tag: 'AHG_AG', name: 'Bodenmarkierungen', color: '#34d399', items: {
+            intro: [
+              { q: 'Sind Wege, Sperrflächen und Abstellplätze gemäß Standard markiert und frei?', yes: 'Prima – Sicherheit und Fluss unterstützt.', no: { actions: ['Markierungen erneuern/ergänzen, Sperrflächen freiräumen.', 'Markierungslegende/Farbcode an der Teamtafel sichtbar machen.'], ref: 'AHG_AG' } }
+            ],
+            sustain: [
+              { q: 'Sind Markierungen sauber/lesbar und werden eingehalten?', yes: 'Stark – beibehalten.', no: { actions: ['Abgenutzte Markierungen nachziehen.', 'Einhaltung im Team kurz ansprechen.'], ref: 'AHG_AG' } }
+            ]
+          }
+        },
+        {
+          id: 'AK', tag: 'AHG_AK', name: 'KANBAN', color: '#f59e0b', items: {
+            intro: [
+              { q: 'Sind LANF/BANF-Artikellisten vorhanden und am Arbeitsplatz griffbereit (Scanner/PC)?', yes: 'Gut – Materialanforderungen sind vorbereitet.', no: { actions: ['LANF- und BANF-Listen mit MaLog-Key-User & TL erstellen/aktualisieren.', 'Listen gedruckt am Arbeitsplatz bereitlegen (Ordnerfarben: LANF=Orange, BANF=Weiß).', 'Barcode-Etiketten für alle Artikel prüfen/ergänzen.'], ref: 'AHG_AK' } },
+              { q: 'Sind Etikettenfarben korrekt (LANF=Orange, BANF=Weiß) und Barcodes scannbar?', yes: 'Passt – visuelle Unterscheidung funktioniert.', no: { actions: ['Farbfehler korrigieren (LANF Orange / BANF Weiß).', 'Beschädigte/fehlende Barcodes ersetzen (sauber, gut lesbar).'], ref: 'AHG_AK' } }
+            ],
+            sustain: [
+              { q: 'Werden Materialanforderungen (LANF/BANF) gemäß Prozess ausgelöst (Barcode-Scan, keine Umgehungen)?', yes: 'Stabil – Prozessdisziplin vorhanden.', no: { actions: ['Team kurz unterweisen: Auslösen nur per Scan – keine mündlichen/inoffiziellen Bestellungen.', 'Fehl-/Überbestände analysieren und Listen mit MaLog anpassen.'], ref: 'AHG_AK' } },
+              { q: 'Sind die LANF/BANF-Listen aktuell (Abstimmung mit MaLog, TL/AL)?', yes: 'Aktuell – bitte Pflege beibehalten.', no: { actions: ['Änderungen an MaLog-Key-User melden; Listen neu erstellen und drucken.', 'Ordner/Sichttafel nach Farbschema bestücken (siehe AHG_AA/AHG_AB).'], ref: 'AHG_AK' } }
+            ]
+          }
+        },
+        {
+          id: 'AB', tag: 'AHG_AB', name: 'Ordner-/Sichttafel-Farben', color: '#fcd34d', items: {
+            intro: [
+              { q: 'Sind Ordner/Sichttafeln nach Farbschema zugeteilt (z. B. Gelb=AA, Grau=Q-Doks)?', yes: 'Einheitlich – gut.', no: { actions: ['Farbzuordnung gemäß Schema umsetzen.', 'Ordnerrückenbeschriftung und Vorlagen aus ELO verwenden.'], ref: 'AHG_AB' } }
+            ],
+            sustain: [
+              { q: 'Wird das Farbschema konsequent eingehalten (keine Mischungen/Fehlzuordnungen)?', yes: 'Konsistent.', no: { actions: ['Falsch zugeordnete Ordner/Mappe tauschen.', 'Mitarbeiter kurz sensibilisieren (Mini‑Training).'], ref: 'AHG_AB' } }
+            ]
+          }
+        },
+        // S3 – Shine
+        {
+          id: 'AE', tag: 'AHG_AE', name: 'Reinigungsboard', color: '#86efac', items: {
+            intro: [
+              { q: 'Ist ein Reinigungsboard in passender Größe vorhanden und korrekt beschriftet?', yes: 'Prima – Werkzeugplätze sichtbar.', no: { actions: ['Board‑Größe wählen (groß/mittel/klein).', 'Beschriftungsbrett montieren und Felder bezeichnen.', 'Nur tatsächlich genutzte Werkzeuge aufnehmen.'], ref: 'AHG_AE' } }
+            ],
+            sustain: [
+              { q: 'Sind Board, Haken und Werkzeuge vollständig, sauber und funktionsfähig?', yes: 'Stark – beibehalten.', no: { actions: ['Defekte/fehlende Haken ersetzen, Werkzeuge ergänzen.', 'Verschmutzte/alte Boards erneuern (Standardoptik).'], ref: 'AHG_AE' } }
+            ]
+          }
+        },
+        {
+          id: 'AL', tag: 'AHG_AL', name: 'Patenschaftsplan', color: '#a78bfa', items: {
+            intro: [
+              { q: 'Sind Paten je Bereich definiert und am Patenschaftsplan sichtbar (Foto/Name)?', yes: 'Transparenz gegeben.', no: { actions: ['Patenschaften festlegen und am Plan visualisieren.', 'Aufgaben, Zuständigkeiten/Vertretung klären.'], ref: 'AHG_AL' } }
+            ],
+            sustain: [
+              { q: 'Werden die Patenaufgaben regelmäßig wahrgenommen (Kontrollen, Rückmeldung)?', yes: 'Wirksam.', no: { actions: ['Regeltermine ansetzen, Ergebnisse kurz dokumentieren.', 'Rückmeldeschleife zur FK herstellen.'], ref: 'AHG_AL' } }
+            ]
+          }
+        },
+        {
+          id: 'AQ', tag: 'AHG_AQ', name: 'Ergänzende Vereinbarungen', color: '#fda4af', items: {
+            intro: [
+              { q: 'Sind Stehleitern hängend gelagert?', yes: 'Transparenz & Sicherheit gegeben.', no: { actions: ['Wandhalterungen montieren oder prüfen.', 'Standorte markieren und Kennzeichnung anbringen.', 'Defekte Leitern reparieren lassen oder entsorgen.'], ref: 'AHG_AQ' } },
+              { q: 'Liegt kein Kabelmaterial am Boden?', yes: 'Gut – Stolperfallen reduziert.', no: { actions: ['Kabel von Werkzeugen nach Möglichkeit nicht am Boden führen (z. B. Aufwickler, Aufhängungen).', 'Temporäre Leitungen, wenn sie stören oder unsicher wirken, der Instandhaltung melden (oder provisorisch sichern).', 'Defekte Kabel der Instandhaltung melden oder entsorgen.'], ref: 'AHG_AQ' } }
+            ],
+            sustain: [
+              { q: 'Sind Stehleitern hängend gelagert?', yes: 'Transparenz & Sicherheit gegeben.', no: { actions: ['Wandhalterungen montieren oder prüfen.', 'Standorte markieren und Kennzeichnung anbringen.', 'Defekte Leitern reparieren lassen oder entsorgen.'], ref: 'AHG_AQ' } },
+              { q: 'Liegt kein Kabelmaterial am Boden?', yes: 'Gut – Stolperfallen reduziert.', no: { actions: ['Kabel von Werkzeugen nach Möglichkeit nicht am Boden führen (z. B. Aufwickler, Aufhängungen).', 'Temporäre Leitungen, wenn sie stören oder unsicher wirken, der Instandhaltung melden (oder provisorisch sichern).', 'Defekte Kabel der Instandhaltung melden oder entsorgen.'], ref: 'AHG_AQ' } }
+            ]
+          }
+        },
+        // S4 – Standardize
+        {
+          id: 'AD', tag: 'AHG_AD', name: 'Teamtafel', color: '#fde68a', items: {
+            intro: [
+              { q: 'Ist eine Teamtafel mit den erforderlichen Feldern (KVP/5S, Info, Admin, Kennzahlen) eingerichtet?', yes: 'Gut – Grundlage steht.', no: { actions: ['Tafelgröße passend wählen und Felder anlegen.', 'Pflichtaushänge bereitstellen (Organigramm, Auditergebnis, Kennzahl Primär).', 'Board‑Teiler und Beschriftungsplatte montieren.'], ref: 'AHG_AD' } }
+            ],
+            sustain: [
+              { q: 'Findet eine regelmäßige Teamrunde an der Tafel statt und sind Aushänge aktuell?', yes: 'Vorbildlich.', no: { actions: ['Wöchentlichen Termin fixieren und Inhalte aktualisieren.', 'Veraltete Aushänge entfernen, Ringmechaniken sinnvoll nutzen.'], ref: 'AHG_AD' } }
+            ]
+          }
+        },
+        {
+          id: 'AC', tag: 'AHG_AC', name: 'Qualitätsboard', color: '#c4b5fd', items: {
+            intro: [
+              { q: 'Ist ein Qualitätsboard vorhanden und zugänglich?', yes: 'Perfekt – Kommunikation möglich.', no: { actions: ['Board einrichten (Position, Zugänglichkeit, ggf. Sperrflächen).', 'Felder für Neue Meldungen / Wissenstresor / Qualitätsstandards vorsehen.'], ref: 'AHG_AC' } }
+            ],
+            sustain: [
+              { q: 'Werden neue Qualitätsmeldungen ausgehängt und ältere in den Wissenstresor überführt?', yes: 'Super – Lernwirkung vorhanden.', no: { actions: ['Aktuelle Meldungen aushängen, ältere umlagern.', 'Bei relevanten Fällen Unterweisung dokumentieren.'], ref: 'AHG_AC' } }
+            ]
+          }
+        },
+        {
+          id: 'AH', tag: 'AHG_AH', name: 'Maßnahmenplan', color: '#f9a8d4', items: {
+            intro: [
+              { q: 'Gibt es ein digitales Aufgabenboard (QR erreichbar) mit Verantwortlichen und Terminen?', yes: 'Sehr gut – Steuerung vorhanden.', no: { actions: ['ENJIN‑Board anlegen, QR an Teamtafel platzieren.', 'Owner & Fälligkeiten je Maßnahme vergeben.', 'Berechtigungen für Beteiligte setzen.', 'Maßnahmenplan aktiv nutzen.'], ref: 'AHG_AH' } }
+            ],
+            sustain: [
+              { q: 'Wird das Board aktiv bewirtschaftet (keine Leichen, Fortschritt sichtbar)?', yes: 'Fein – keep going.', no: { actions: ['Veraltete/erledigte Tasks bereinigen, Review‑Rhythmus festlegen.', 'Moderation durch FK sicherstellen.'], ref: 'AHG_AH' } }
+            ]
+          }
+        },
+        // S5 – Sustain (Selbstdisziplin)
+        {
+          id: 'AS', tag: 'AHG_AS', name: 'Selbstdisziplin & Nachhaltigkeit', color: '#60a5fa', items: {
+            intro: [
+              { q: 'Wird 5S regelmäßig im Team besprochen (z. B. in wöchentlichen Kurzrunden an der Teamtafel)?', yes: 'Sehr gut – kontinuierliche Aufmerksamkeit ist gegeben.', no: { actions: ['Kurze 5S-Besprechung (max. 10 min) in die wöchentliche Teamrunde integrieren.', 'Patenschaftsplan nutzen, um Verantwortliche einzubeziehen.'], ref: 'AHG_AL' } },
+              { q: 'Werden Abweichungen oder Verbesserungen im Maßnahmenplan dokumentiert und nachverfolgt?', yes: 'Super – Verbesserung wird gelebt.', no: { actions: ['5S-Themen aktiv in den digitalen Maßnahmenplan aufnehmen.', 'Verantwortliche und Termine sichtbar nachführen.'], ref: 'AHG_AH' } },
+              { q: 'Sind alle 5S-Standards (Boards, Kennzeichnungen, Regelwerke) für neue Mitarbeitende erklärt oder dokumentiert?', yes: 'Vorbildlich – Wissen wird weitergegeben.', no: { actions: ['Einweisung für neue Mitarbeitende erstellen.', 'Relevante 5S-Standards im Team kommunizieren.'], ref: 'AHG_AD' } },
+              { q: 'Führt die Führungskraft regelmäßige Kontrollgänge (Gemba) durch und gibt Rückmeldung?', yes: 'Gut – Führungsroutine unterstützt die Stabilität.', no: { actions: ['Wöchentlichen Kontrollgang (Gemba) terminieren (z. B. 15 min).', 'Kurze Checkliste verwenden; Abweichungen im Maßnahmenplan festhalten.', 'Rückmeldung im Team kurz spiegeln (Teamtafel).'], ref: 'AHG_AH' } },
+              { q: 'Werden Themen vom Qualitätsboard aktiv im Team besprochen und bei Bedarf in Maßnahmen überführt?', yes: 'Sehr gut – Wissenstransfer und Umsetzung sind verknüpft.', no: { actions: ['Neue Meldungen in der Teamrunde aktiv ansprechen (max. 5 min).', 'Relevante Punkte in den Maßnahmenplan überführen (Owner & Termin).'], ref: 'AHG_AC' } }
+            ],
+            sustain: []
+          }
+        }
+      ];
+
+      var DISCIPLINES = [
+        { code: 'S1', label: 'S1 – Sort (Aussortieren)', standards: ['AJ', 'AI', 'AA', 'AF'] },
+        { code: 'S2', label: 'S2 – Set in Order (Ordnen)', standards: ['AP', 'AG', 'AK', 'AB'] },
+        { code: 'S3', label: 'S3 – Shine (Sauberkeit)', standards: ['AE', 'AL', 'AQ'] },
+        { code: 'S4', label: 'S4 – Standardize (Standardisieren)', standards: ['AD', 'AC', 'AH'] },
+        { code: 'S5', label: 'S5 – Sustain (Selbstdisziplin)', standards: ['AS'] }
+      ];
+
+      // Maps
+      var stdById = {}; var stdByTag = {};
+      for (var i = 0; i < STANDARDS.length; i++) { stdById[STANDARDS[i].id] = STANDARDS[i]; stdByTag[STANDARDS[i].tag] = STANDARDS[i]; }
+
+      function buildList(mode) {
+        var list = []; var d, i, j, S, items;
+        for (d = 0; d < DISCIPLINES.length; d++) {
+          for (i = 0; i < DISCIPLINES[d].standards.length; i++) {
+            S = stdById[DISCIPLINES[d].standards[i]]; if (!S) continue;
+            items = (S.items[mode] || []);
+            for (j = 0; j < items.length; j++) {
+              list.push({ disc: DISCIPLINES[d], std: S, q: items[j].q, yes: items[j].yes, no: items[j].no });
+            }
+          }
+        }
+        return list;
+      }
+
+      // State
+      var stateKey = 'fives_assist_state_v8';
+      var session = { started: new Date().toISOString(), mode: 'intro', idx: 0, answers: [], phase: 'intro' };
+      try { var prev = JSON.parse(localStorage.getItem(stateKey) || 'null'); if (prev && prev.started) { session = prev; } } catch (e) { }
+      function save() { localStorage.setItem(stateKey, JSON.stringify(session)); }
+
+      // Elements
+      var el = {
+        mode: document.getElementById('mode'),
+        qText: document.getElementById('qText'), panel: document.getElementById('panel'),
+        yes: document.getElementById('btnYes'), no: document.getElementById('btnNo'), next: document.getElementById('btnNext'),
+        bar: document.getElementById('bar'), score: document.getElementById('score'),
+        btnPrint: document.getElementById('btnPrint'), btnClose: document.getElementById('btnClose'),
+        btnRestart: document.getElementById('btnRestart'),
+        summaryWrap: document.getElementById('summaryWrap'), summary: document.getElementById('summary'),
+        answers: document.getElementById('answers'), btnDownload: document.getElementById('btnDownload'), btnBack: document.getElementById('btnBack')
+      };
+
+      function answeredCount() { var c = 0; for (var k = 0; k < session.answers.length; k++) { if (session.answers[k]) c++; } return c; }
+      function setProgressCurrent(n) {
+        var answered = (session.phase === 'intro') ? 0 : Math.min(session.idx, n);
+        el.score.textContent = answered + ' / ' + n;
+        el.bar.style.width = (n ? Math.round((answered / n) * 100) : 0) + '%';
+      }
+
+      // Kurzhinweis beim Disziplinwechsel (3s)
+      var tipTimer = null;
+      function showDisciplineHint(msg) {
+        if (tipTimer) { clearTimeout(tipTimer); tipTimer = null; }
+        el.panel.className = 'panel info';
+        el.panel.innerHTML = msg;
+        tipTimer = setTimeout(function () {
+          el.panel.className = 'panel info';
+          el.panel.innerHTML = 'Bitte antworte mit Ja oder Nein. Im Zweifel wähle „Nein';
+        }, 3000);
+      }
+
+      function render() {
+        var list = buildList(session.mode);
+        var n = list.length;
+        setProgressCurrent(n);
+
+        if (session.phase === 'intro') {
+          var first = list[0];
+          el.qText.innerHTML =
+            '<span class="pill">' + first.disc.label + '</span>' +
+            '<div style="margin-top:8px">' +
+            '<b style="display:block;margin-bottom:12px; font-size:1.35rem;">Willkommen zum 5S-Assist Audit!</b>' +
+            '<p style="margin:0 0 10px; text-align:justify;">' +
+            'In diesem Durchlauf werden nacheinander alle fünf Disziplinen der 5S-Methodik geprüft – ' +
+            'S1 (Sort – Aussortieren), S2 (Set in Order – Ordnen), S3 (Shine – Sauberkeit), ' +
+            'S4 (Standardize – Standardisieren) und S5 (Sustain – Selbstdisziplin). ' +
+            'Du erhältst zu jeder Disziplin mehrere gezielte Fragen, die dich bei der Umsetzung und ' +
+            'Aufrechterhaltung unterstützen.' +
+            '</p>' +
+            '<p style="margin:0; text-align:justify;">' +
+            'Bei jeder Frage kannst du mit Ja oder Nein antworten. Wenn du unsicher bist, wähle im Zweifel „Nein“ – ' +
+            'so bekommst du konkrete Maßnahmenvorschläge und Hinweise zum passenden 5S-Standard.' +
+            '</p>' +
+            '</div>';
+
+          el.panel.className = 'panel info';
+          el.panel.innerHTML =
+            'Dieses Tool dient nicht der Kontrolle, sondern der Unterstützung. Es hilft dir, den aktuellen Stand objektiv ' +
+            'einzuschätzen und konkrete Schritte zur Verbesserung abzuleiten.Frohes Schaffen! -LG Andreas<br><br>' +
+            'Wenn du bereit bist, starte mit <b>„➡️ Erste Frage starten“</b>.';
+
+          el.answers.style.display = 'none';
+          el.next.style.display = 'block';
+          el.next.textContent = '➡️ Erste Frage starten';
+          if (el.btnBack) el.btnBack.style.display = 'none';
+          return;
+        }
+
+        if (session.idx >= n) { endScreen(list); return; }
+
+        var cur = list[session.idx];
+        if (session.idx === 0) {
+          el.panel.className = 'panel info';
+          el.panel.innerHTML = 'Bitte antworte mit Ja oder Nein. Im Zweifel wähle „Nein.';
+        } else {
+          var prevQ = list[session.idx - 1];
+          if (prevQ.disc.code !== cur.disc.code) {
+            showDisciplineHint('✔️ <b>' + prevQ.disc.label + '</b> abgeschlossen. Weiter mit <b>' + cur.disc.label + '</b>.');
+          } else {
+            el.panel.className = 'panel info';
+            el.panel.innerHTML = 'Bitte antworte mit Ja oder Nein. Im Zweifel wähle „Nein.';
+          }
+        }
+
+        el.qText.innerHTML = '<span class="pill">' + cur.std.name + '</span><div style="margin-top:6px">' + cur.q + '</div>';
+        el.next.style.display = 'none';
+        el.answers.style.display = 'flex';
+
+        // Vorherige Antwort wiederherstellen
+        var prevAns = session.answers[session.idx];
+        if (prevAns) {
+          var msg, ref;
+          if (prevAns.ans === 'yes') {
+            msg = cur.yes;
+            ref = (cur.no && cur.no.ref) ? cur.no.ref : cur.std.tag;
+            showNextPanel('yes', msg, ref);
+          } else if (prevAns.ans === 'no') {
+            msg = (cur.no && cur.no.actions) ? cur.no.actions : (prevAns.actions || []);
+            ref = (cur.no && cur.no.ref) ? cur.no.ref : cur.std.tag;
+            showNextPanel('no', msg, ref);
+          }
+        }
+        if (el.btnBack) el.btnBack.style.display = (session.idx > 0 && session.phase === 'run') ? 'inline-block' : 'none';
+      }
+
+      function showNextPanel(type, msg, ref) {
+        el.panel.className = 'panel ' + (type === 'yes' ? 'yes' : 'no');
+        var displayTag = ref || '';
+        if (displayTag && displayTag.indexOf('AHG_') !== 0) { if (stdById[displayTag]) displayTag = stdById[displayTag].tag; }
+        if (!displayTag && session.answers[session.idx]) { displayTag = session.answers[session.idx].std || ''; }
+        var title = DOC_TITLES[displayTag] || (stdByTag[displayTag] ? ('5S Standard – ' + stdByTag[displayTag].name) : displayTag);
+        var refHtml = displayTag ? ('<div class="stdtag">📄 Quelle: <b>' + title + '</b> (' + displayTag + ')</div>') : '';
+
+        if (type === 'yes') { el.panel.innerHTML = msg + refHtml; }
+        else {
+          var ul = '<ul class="todo">';
+          for (var i = 0; i < msg.length; i++) { ul += '<li>' + escapeHTML(msg[i]) + '</li>'; }
+          ul += '</ul>';
+          el.panel.innerHTML = '<strong>Maßnahmen:</strong>' + ul + refHtml;
+        }
+
+        el.next.style.display = 'block';
+        el.next.textContent = '➡️ Weiter zur nächsten Frage';
+
+        var list = buildList(session.mode);
+        el.score.textContent = answeredCount() + ' / ' + list.length;
+        var answered = Math.min(answeredCount(), list.length);
+        el.bar.style.width = (list.length ? Math.round((answered / list.length) * 100) : 0) + '%';
+      }
+
+      // Handlers
+      document.getElementById('btnYes').onclick = function () {
+        var list = buildList(session.mode), cur = list[session.idx];
+        session.answers[session.idx] = { std: cur.std.tag, stdId: cur.std.id, q: cur.q, ans: 'yes', actions: [] };
+        save(); showNextPanel('yes', cur.yes, (cur.no && cur.no.ref) ? cur.no.ref : cur.std.tag);
+      };
+      document.getElementById('btnNo').onclick = function () {
+        var list = buildList(session.mode), cur = list[session.idx];
+        var actions = (cur.no && cur.no.actions) ? cur.no.actions : [];
+        var ref = (cur.no && cur.no.ref) ? cur.no.ref : cur.std.tag;
+        session.answers[session.idx] = { std: cur.std.tag, stdId: cur.std.id, q: cur.q, ans: 'no', actions: actions };
+        save(); showNextPanel('no', actions, ref);
+      };
+      document.getElementById('btnNext').onclick = function () {
+        var list = buildList(session.mode);
+        if (session.phase === 'intro') { session.phase = 'run'; save(); render(); return; }
+        if (session.idx < list.length) { session.idx++; save(); render(); }
+      };
+      document.getElementById('btnBack').onclick = function () {
+        var list = buildList(session.mode);
+        if (session.phase !== 'run') return;
+        if (session.idx > 0) { session.idx--; save(); render(); }
+      };
+      document.getElementById('btnRestart').onclick = function () {
+        session = { started: new Date().toISOString(), mode: session.mode, idx: 0, answers: [], phase: 'intro' };
+        save(); document.getElementById('summaryWrap').style.display = 'none'; render();
+      };
+      var pBtn = document.getElementById('btnPrint'); if (pBtn) pBtn.onclick = function () { window.print(); };
+      var dBtn = document.getElementById('btnDownload'); if (dBtn) dBtn.onclick = function () {
+        var now = new Date(); function pad(n) { return (n < 10 ? '0' : '') + n; }
+        var fname = '5S_Audit_Checkliste_' + now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate()) + '_' + pad(now.getHours()) + pad(now.getMinutes()) + '.html';
+        var title = '5S Audit Checkliste';
+        var html = '<!doctype html><html lang=\'de\'><head><meta charset=\'utf-8\'/><title>' + title + '</title><style>body{font-family:system-ui,Segoe UI,Roboto,Arial;margin:24px;line-height:1.4}h1{margin:0 0 4px}h2,h3,h4{margin:14px 0 6px}.kv{display:grid;grid-template-columns:160px 1fr;gap:6px;margin:8px 0}.todo li{margin-left:18px}.muted{color:#555}</style></head><body><h1>' + title + '</h1><div class=\'muted\'>' + now.toLocaleString() + '</div><hr/>' + el.summary.innerHTML + '</body></html>';
+        var blob = new Blob([html], { type: 'text/html' }); var url = URL.createObjectURL(blob);
+        var a = document.createElement('a'); a.href = url; a.download = fname; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 0);
+      };
+      var cBtn = document.getElementById('btnClose'); if (cBtn) cBtn.onclick = function () { window.close(); };
+
+      // --- Email (.eml) helper ---
+      function htmlToText(html) {
+        // quick & simple: strip tags and decode basic entities
+        var tmp = document.createElement('div'); tmp.innerHTML = html;
+        var txt = tmp.textContent || tmp.innerText || '';
+        return txt.replace(/\u00A0/g, ' ').replace(/[ \t]+\n/g, '\n').trim();
+      }
+      function formatDateRFC2822(d) {
+        try { return d.toUTCString(); } catch (e) { return new Date().toUTCString(); }
+      }
+      function makeEML(subject, htmlBody, textBody) {
+        var boundary = "----=_Part_" + Math.random().toString(36).slice(2);
+        var lines = [];
+        lines.push("From: ");
+        lines.push("To: ");
+        lines.push("Subject: " + subject);
+        lines.push("Date: " + formatDateRFC2822(new Date()));
+        lines.push("MIME-Version: 1.0");
+        lines.push('Content-Type: multipart/alternative; boundary="' + boundary + '"');
+        lines.push("");
+        lines.push("This is a multi-part message in MIME format.");
+        lines.push("");
+        // text/plain
+        lines.push("--" + boundary);
+        lines.push("Content-Type: text/plain; charset=UTF-8");
+        lines.push("Content-Transfer-Encoding: 8bit");
+        lines.push("");
+        lines.push(textBody);
+        lines.push("");
+        // text/html
+        lines.push("--" + boundary);
+        lines.push("Content-Type: text/html; charset=UTF-8");
+        lines.push("Content-Transfer-Encoding: 8bit");
+        lines.push("");
+        lines.push("<!doctype html><html><head><meta charset=\"UTF-8\"><title>" + subject + "</title></head><body>");
+        lines.push(htmlBody);
+        lines.push("<hr><div style=\"font-size:12px;color:#555\">© 2025 Andreas E. Bubestinger &amp; ÆRIS KI Framework – Alle Rechte vorbehalten</div>");
+        lines.push("</body></html>");
+        lines.push("");
+        lines.push("--" + boundary + "--");
+        lines.push("");
+        return lines.join("\r\n");
+      }
+
+      // Button: send via E‑Mail (.eml download; fallback: mailto with plain text)
+      var emailBtn = document.getElementById('btnEmail');
+      if (emailBtn) {
+
+
+
+
+
+
+
+      }
+
+      document.getElementById('mode').onchange = function () { session.mode = document.getElementById('mode').value; session.idx = 0; session.answers = []; session.phase = 'intro'; save(); render(); };
+
+      function endScreen(list) {
+        var n = list.length, i, j; var yes = 0, no = 0; for (i = 0; i < session.answers.length; i++) { if (!session.answers[i]) continue; if (session.answers[i].ans === 'yes') yes++; else if (session.answers[i].ans === 'no') no++; }
+        var un = n - yes - no;
+        var groups = {}; for (i = 0; i < session.answers.length; i++) { var a = session.answers[i]; if (!a || a.ans !== 'no') continue; if (!groups[a.std]) groups[a.std] = []; groups[a.std].push({ q: a.q, actions: a.actions }); }
+
+        var html = '<h2>Zusammenfassung</h2>' +
+          '<div class="kv"><div>Datum/Zeit</div><div>' + new Date().toLocaleString() + '</div>' +
+          '<div>Modus</div><div>' + (session.mode === 'intro' ? 'Einführung' : 'Aufrechterhaltung') + '</div>' +
+          '<div>Ergebnis</div><div>' + yes + ' × Ja, ' + no + ' × Nein, ' + un + ' offen</div>' +
+          '<div>Quote „Ja“</div><div>' + (n ? Math.round(yes / n * 100) : 0) + '%</div></div>';
+
+        for (i = 0; i < DISCIPLINES.length; i++) {
+          var D = DISCIPLINES[i]; html += '<h3 style="margin-top:14px">' + D.label + '</h3>';
+          for (j = 0; j < D.standards.length; j++) {
+            var std = stdById[D.standards[j]]; if (!std) continue;
+            var items = groups[std.tag] || [];
+            html += '<h4 style="margin:8px 0 4px"><span style="display:inline-block;width:10px;height:10px;border-radius:999px;background:' + std.color + ';margin-right:6px"></span>' + std.name + ' <span class="stdtag">(' + std.tag + ')</span></h4>';
+            if (!items.length) { html += '<p class="muted">Keine offenen Maßnahmen.</p>'; }
+            else { var ol = '<ol class="todo">'; for (var t = 0; t < items.length; t++) { var it = items[t]; var ul = '<ul>'; for (var k = 0; k < it.actions.length; k++) { ul += '<li>' + escapeHTML(it.actions[k]) + '</li>'; } ul += '</ul>'; ol += '<li><b>' + escapeHTML(it.q) + '</b>' + ul + '</li>'; } ol += '</ol>'; html += ol; }
+          }
+        }
+
+        html += '<h2 style="margin-top:16px">Empfehlung: 5S ' + (session.mode === 'intro' ? 'einführen' : 'wiederbeleben') + '</h2>' +
+          '<ol class="todo">' +
+          '<li><b>Kick‑off an der Teamtafel</b> – Ziel & Rahmen erklären (10–15 min).</li>' +
+          '<li><b>Patenschaften</b> festlegen (AHG_AL) und sichtbar machen.</li>' +
+          '<li><b>Maßnahmenboard</b> aktivieren (AHG_AH) – Owner & Fälligkeiten vergeben, QR anbringen.</li>' +
+          '<li><b>Standards sichtbar machen</b> – Reinigungsboard, Werkzeugschatten, Bodenmarkierungen prüfen (AE/AP/AG).</li>' +
+          '<li><b>MIN/MAX</b> für Verbrauchsmaterial definieren und kennzeichnen (AHG_AF).</li>' +
+          '<li><b>Wöchentliche Kurzrunde</b> (10 min) zur Aufrechterhaltung – offene Punkte schließen.</li>' +
+          '</ol>';
+
+        document.getElementById('summary').innerHTML = html;
+        document.getElementById('summaryWrap').style.display = 'block';
+
+        el.qText.innerHTML = '<b>Session abgeschlossen.</b>';
+        el.panel.className = 'panel yes';
+        el.panel.innerHTML = 'Du kannst die Zusammenfassung drucken, neu starten oder die Seite schließen.';
+        el.answers.style.display = 'none';
+        el.next.style.display = 'none';
+        el.bar.style.width = '100%';
+        el.score.textContent = n + ' / ' + n;
+      }
+
+      function escapeHTML(s) {
+        s = String(s);
+        s = s.replace(/&/g, '&amp;'); s = s.replace(/</g, '&lt;'); s = s.replace(/>/g, '&gt;'); s = s.replace(/"/g, '&quot;'); s = s.replace(/'/g, '&#39;');
+        return s;
+      }
+
+      render();
+    })();
+  </script>
+
+  <footer style='text-align:center;margin:30px 0 10px;font-size:13px;color:#9ca3af'>
+    © 2025 Andreas E. Bubestinger – Alle Rechte vorbehalten
+  </footer>
+</body>
+
+</html>
